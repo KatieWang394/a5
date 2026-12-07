@@ -82,7 +82,7 @@ export class WgerService {
     );
   }
 
-  /** Every exercise whose primary muscle is `muscleId` (used by the generator and "swap"). */
+  /** Fetch the first page (up to 200) for one primary muscle as a pool of candidate exercises. */
   exercisesForMuscle(muscleId: number): Observable<Exercise[]> {
     return this.exercises({ muscleId, limit: 200 }).pipe(map(p => p.exercises));
   }

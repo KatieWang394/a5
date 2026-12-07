@@ -57,6 +57,7 @@ export class PlanComponent {
       this.toast.show(`No other ${MUSCLE_LABEL[ex.targetMuscleId] ?? ''} exercises found`);
       return;
     }
+    // Pick from the top five and keep the saved row's sets, reps, and note.
     const next = options[Math.floor(Math.random() * Math.min(5, options.length))];
     this.planService.updateExercise(day.id, ex.uid, {
       exerciseId: next.id, name: next.name, imageUrl: next.images[0]?.url, muscles: next.muscles,
