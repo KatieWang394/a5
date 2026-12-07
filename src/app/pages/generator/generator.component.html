@@ -1,0 +1,102 @@
+<!-- Useful initial view: returning users can jump straight back into training -->
+@if (workout.draft(); as d) {
+  <a routerLink="/today" class="continue-card">
+    <span class="eyebrow">Workout in progress</span>
+    <span class="continue-title">Resume {{ d.dayTitle }} →</span>
+    <span class="muted">{{ workout.progress().done }} of {{ workout.progress().total }} sets done</span>
+  </a>
+} @else if (planService.plan()) {
+  <a routerLink="/today" class="continue-card">
+    <span class="eyebrow">Your plan: {{ planService.plan()!.name }}</span>
+    <span class="continue-title">Start today's workout →</span>
+    <span class="muted">Or generate a new plan below.</span>
+  </a>
+}
+
+<section class="page-intro">
+  <h1>Build your training week</h1>
+  <p>Answer four questions and get a weekly plan that fits your goal, schedule and equipment.</p>
+</section>
+
+<form class="generator-form" (ngSubmit)="generate()">
+  <fieldset>
+    <legend>1. What's your goal?</legend>
+    <div class="choice-group">
+      @for (g of goals; track g[0]) {
+        <label class="choice">
+          <input type="radio" name="goal" [value]="g[0]" [(ngModel)]="goal" />
+          <span>{{ g[1] }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. How many days per week can you train?</legend>
+    <div class="choice-group">
+      @for (n of dayOptions; track n) {
+        <label class="choice">
+          <input type="radio" name="days" [value]="n" [(ngModel)]="daysPerWeek" />
+          <span>{{ n }} days</span>
+        </label>
+      }
+    </div>
+    <p class="hint">You'll get a <strong>{{ splitLabel[splitFor(daysPerWeek)] }}</strong> split.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. What equipment do you have?</legend>
+    <p class="hint">Bodyweight exercises are always included.</p>
+    <div class="choice-group">
+      @for (eq of equipmentOptions; track eq.id) {
+        <label class="choice">
+          <input type="checkbox" [checked]="equipment.has(eq.id)" (change)="toggleEquipment(eq.id)" />
+          <span>{{ eq.name }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Anything to focus on? <span class="muted">(optional, up to 2)</span></legend>
+    <div class="choice-group">
+      @for (f of focusOptions; track f.key) {
+        <label class="choice">
+          <input #box type="checkbox" [checked]="focus.has(f.key)" (change)="toggleFocus(f.key, box)" />
+          <span>{{ f.label }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <button type="submit" class="btn-primary btn-lg" [disabled]="status() === 'loading'">
+    {{ status() === 'done' ? 'Generate again' : 'Generate plan' }}
+  </button>
+</form>
+
+<section class="generator-result" aria-live="polite">
+  @switch (status()) {
+    @case ('loading') { <app-status kind="loading" text="Finding exercises for each muscle group…" /> }
+    @case ('error') { <app-status kind="error" (retry)="generate()" /> }
+    @case ('done') {
+      @if (result(); as plan) {
+        <div class="result-head">
+          <h2>{{ plan.name }}</h2>
+          <p class="muted">{{ plan.daysPerWeek }} days / week · tap ⇄ to swap any exercise</p>
+        </div>
+        @if (warning()) { <p class="warning" role="alert">{{ warning() }}</p> }
+
+        <div class="plan-grid">
+          @for (day of plan.days; track day.id; let first = $first) {
+            <app-plan-day [day]="day" [startOpen]="first" (swap)="swap(day.id, $event)" />
+          }
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="btn-primary" (click)="save()">Save as my plan</button>
+          <button type="button" class="btn-secondary" (click)="generate()">Regenerate</button>
+        </div>
+      }
+    }
+  }
+</section>

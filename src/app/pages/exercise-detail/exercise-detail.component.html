@@ -1,0 +1,78 @@
+<button type="button" class="btn-link back-link" (click)="back()">← Back</button>
+
+@switch (status()) {
+  @case ('loading') { <app-status kind="loading" text="Loading exercise…" /> }
+  @case ('error') { <app-status kind="error" (retry)="load(+id())" /> }
+  @case ('notfound') { <app-status kind="empty" text="This exercise could not be found." /> }
+  @default {
+    @if (exercise(); as ex) {
+      <article class="detail">
+        <div class="detail-media">
+          @if (ex.images.length) {
+            <img [src]="ex.images[imageIndex()].url"
+                 [alt]="'Demonstration of ' + ex.name + ', image ' + (imageIndex() + 1) + ' of ' + ex.images.length" />
+            @if (ex.images.length > 1) {
+              <div class="thumbs" role="group" aria-label="Choose image">
+                @for (img of ex.images; track img.url; let i = $index) {
+                  <button type="button" class="thumb-btn" [class.active]="i === imageIndex()"
+                          [attr.aria-pressed]="i === imageIndex()" (click)="imageIndex.set(i)">
+                    <img [src]="img.url" alt="" /><span class="visually-hidden">Image {{ i + 1 }}</span>
+                  </button>
+                }
+              </div>
+            }
+          } @else {
+            <app-muscle-diagram [muscles]="ex.muscles" [secondary]="ex.musclesSecondary" />
+            <p class="muted small-note">No photo yet for this exercise; the chart shows the muscles it works.</p>
+          }
+        </div>
+
+        <div class="detail-info">
+          <p class="eyebrow">{{ ex.category.name }}</p>
+          <h1>{{ ex.name }}</h1>
+
+          <h2 class="h-small">Primary muscles</h2>
+          <div class="tags">
+            @for (m of ex.muscles; track m.id) { <app-muscle-tag [muscle]="m" /> }
+            @empty { <span class="muted">Not specified</span> }
+          </div>
+
+          @if (ex.musclesSecondary.length) {
+            <h2 class="h-small">Secondary muscles</h2>
+            <div class="tags">
+              @for (m of ex.musclesSecondary; track m.id) { <app-muscle-tag [muscle]="m" [secondary]="true" /> }
+            </div>
+          }
+
+          <h2 class="h-small">Equipment</h2>
+          <p>{{ equipmentText() }}</p>
+
+          <button type="button" class="btn-primary" (click)="addToPlan(ex)">+ Add to my plan</button>
+
+          <h2 class="h-small">How to do it</h2>
+          @if (ex.description) {
+            <!-- Angular sanitizes this HTML automatically -->
+            <div class="description" [innerHTML]="ex.description"></div>
+          } @else {
+            <p class="muted">No instructions available for this exercise yet.</p>
+          }
+        </div>
+      </article>
+
+      <app-progress-chart [exerciseId]="ex.id" />
+
+      @if (related().length) {
+        <section class="related" aria-labelledby="related-title">
+          <h2 id="related-title">More {{ ex.muscles[0].name }} exercises</h2>
+          <div class="related-row">
+            @for (r of related(); track r.id) {
+              <app-exercise-card [exercise]="r" />
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+}
+
+<app-add-to-plan-dialog />

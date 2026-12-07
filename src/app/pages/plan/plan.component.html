@@ -1,0 +1,42 @@
+@if (planService.plan(); as plan) {
+  <section class="page-intro plan-head">
+    <h1 class="visually-hidden">My plan</h1>
+    <label for="plan-name" class="visually-hidden">Plan name</label>
+    <textarea id="plan-name" class="plan-name-input" rows="1" [value]="plan.name"
+              (keydown.enter)="$event.preventDefault(); $any($event.target).blur()"
+              (change)="rename($any($event.target).value)"></textarea>
+    <p class="muted">
+      {{ splitLabel[plan.split] }} · {{ goalLabel[plan.goal] }} · {{ plan.days.length }} days / week
+      · saved on this device
+    </p>
+  </section>
+
+  <div class="plan-grid editable">
+    @for (day of plan.days; track day.id; let first = $first) {
+      <app-plan-day [day]="day" [editable]="true" [startOpen]="first"
+                    (exerciseChange)="change(day, $event)"
+                    (moveUp)="move(day, $event, -1)"
+                    (moveDown)="move(day, $event, 1)"
+                    (remove)="remove(day, $event)"
+                    (swap)="swap(day, $event)">
+        <button type="button" class="btn-link add-btn" (click)="addTo(day)">+ Add exercise</button>
+      </app-plan-day>
+    }
+  </div>
+
+  <div class="result-actions">
+    <a routerLink="/today" class="btn-primary">Start a workout</a>
+    <a routerLink="/" class="btn-secondary">Generate a new plan</a>
+    <button type="button" class="btn-danger" (click)="clear()">Delete plan</button>
+  </div>
+} @else {
+  <section class="page-intro">
+    <h1>My plan</h1>
+  </section>
+  <app-status kind="empty" text="You don't have a training plan yet.">
+    <div class="result-actions">
+      <a routerLink="/" class="btn-primary">Generate a plan</a>
+      <a routerLink="/exercises" class="btn-secondary">Browse exercises</a>
+    </div>
+  </app-status>
+}
