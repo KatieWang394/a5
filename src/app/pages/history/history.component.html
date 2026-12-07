@@ -1,0 +1,46 @@
+<section class="page-intro today-head">
+  <div>
+    <h1>Workout history</h1>
+    <p class="muted">{{ workout.logs().length }} workout{{ workout.logs().length === 1 ? '' : 's' }} logged on this device</p>
+  </div>
+  <app-unit-toggle />
+</section>
+
+@if (!workout.logs().length) {
+  <app-status kind="empty" text="No workouts logged yet. Finish a workout on the Today page and it will show up here.">
+    <a routerLink="/today" class="btn-primary">Start today's workout</a>
+  </app-status>
+}
+
+<ol class="history-list">
+  @for (log of workout.logs(); track log.id) {
+    <li>
+      <details class="history-card">
+        <summary>
+          <span class="history-date">{{ log.date | date: 'EEE, MMM d, y' }}</span>
+          <span class="history-title">{{ log.dayTitle }}</span>
+          <span class="history-stats">
+            <span>{{ log.durationMin }} min</span>
+            <span>{{ doneSets(log) }} sets</span>
+            @if (volume(log)) { <span>{{ volume(log) }} {{ settings.unit() }} volume</span> }
+            <span>Fatigue {{ log.fatigue }}/10 · {{ fatigueLabel(log.fatigue) }}</span>
+          </span>
+        </summary>
+
+        @if (log.notes) { <p class="plan-note">📝 {{ log.notes }}</p> }
+
+        <ul class="history-exercises">
+          @for (ex of log.exercises; track $index) {
+            <li>
+              <a [routerLink]="['/exercises', ex.exerciseId]">{{ ex.name }}</a>
+              <span class="muted">{{ summary(ex) }}</span>
+              <a [routerLink]="['/exercises', ex.exerciseId]" fragment="progress" class="progress-link"
+                 [attr.aria-label]="'View progress for ' + ex.name">📈 Progress</a>
+            </li>
+          }
+        </ul>
+        <button type="button" class="btn-link danger-link" (click)="remove(log)">Delete this workout</button>
+      </details>
+    </li>
+  }
+</ol>

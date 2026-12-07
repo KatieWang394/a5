@@ -52,6 +52,10 @@ export interface PlanExercise {
   note?: string;
 }
 
+export type SetType = 'warmup' | 'working' | 'top' | 'backoff';
+
+
+
 export interface PlanDay {
   id: string;
   title: string;         // e.g. "Day 1 · Push"
@@ -75,4 +79,50 @@ export interface GeneratorInput {
   daysPerWeek: number;
   equipmentIds: number[];
   focusAreas: string[];
+}
+
+// ---------- Workout logging ----------
+
+export type WeightUnit = 'lb' | 'kg';
+
+/** One set during / after a workout. Weights are always stored in lb. */
+export interface LoggedSet {
+  type: SetType;
+  targetReps: string;
+  reps: number | null;
+  weightLb: number | null;
+  done: boolean;
+}
+
+export interface LoggedExercise {
+  exerciseId: number;
+  name: string;
+  imageUrl?: string;
+  muscles: Muscle[];
+  planNote?: string;
+  /** Simple mode: one row (same weight & reps for every set). Detailed: one row per set. */
+  detailed: boolean;
+  sets: LoggedSet[];
+}
+
+/** A workout in progress (kept in localStorage so a refresh doesn't lose it). */
+export interface WorkoutDraft {
+  dayId: string;
+  dayTitle: string;
+  planName: string;
+  startedAt: string;     // ISO
+  exercises: LoggedExercise[];
+}
+
+/** A finished workout shown on the History page. */
+export interface WorkoutLog {
+  id: string;
+  date: string;          // YYYY-MM-DD (editable, so past workouts can be logged)
+  dayTitle: string;
+  planName: string;
+  durationMin: number;
+  fatigue: number;       // 1-10
+  notes: string;
+  exercises: LoggedExercise[];
+  createdAt: string;
 }
