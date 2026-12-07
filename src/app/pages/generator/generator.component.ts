@@ -94,6 +94,7 @@ export class GeneratorComponent {
       this.toast.show(`No other ${MUSCLE_LABEL[ex.targetMuscleId] ?? ''} exercises for your equipment`);
       return;
     }
+    // Pick from the top five candidates and recalculate sets and reps for the preview.
     const next = alternatives[Math.floor(Math.random() * Math.min(5, alternatives.length))];
     const replacement = { ...this.generator.toPlanExercise(next, ex.targetMuscleId, plan.goal), uid: ex.uid };
     const copy = structuredClone(plan);

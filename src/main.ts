@@ -1,11 +1,6 @@
-import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { appConfig } from './app/app.config';
+import { AppComponent } from './app/app.component';
 
-@Component({
-  selector: 'app-root',
-  standalone: true,
-  template: '<h1>LiftPlan is running</h1>',
-})
-class AppComponent {}
-
-bootstrapApplication(AppComponent).catch(console.error);
+bootstrapApplication(AppComponent, appConfig)
+  .catch((err) => console.error(err));

@@ -1,0 +1,166 @@
+@if (!planService.plan()) {
+  <section class="page-intro"><h1>Today's workout</h1></section>
+  <app-status kind="empty" text="Create a plan first, then come back here to train.">
+    <a routerLink="/" class="btn-primary">Generate a plan</a>
+  </app-status>
+} @else if (!workout.draft()) {
+  <!-- Step 1: pick which plan day to do -->
+  <section class="page-intro">
+    <h1>What are you training today?</h1>
+    <p class="muted">Pick a day from <strong>{{ planService.plan()!.name }}</strong>.
+      Changes you make during the workout won't change your plan.</p>
+  </section>
+
+  <ul class="day-picker">
+    @for (day of planService.plan()!.days; track day.id) {
+      <li>
+        <button type="button" class="day-pick" (click)="start(day)" [disabled]="!day.exercises.length">
+          <span class="day-pick-title">{{ day.title }}</span>
+          <span class="muted">{{ day.exercises.length }} exercises</span>
+          <span class="day-pick-names">
+            @for (ex of day.exercises.slice(0, 4); track ex.uid) { {{ ex.name }}@if (!$last) {, } }
+            @if (day.exercises.length > 4) { … }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <!-- Step 2: the workout itself -->
+  @let d = workout.draft()!;
+  <section class="page-intro today-head">
+    <div>
+      <p class="eyebrow">Today</p>
+      <h1>{{ d.dayTitle }}</h1>
+      <p class="muted" aria-live="polite">{{ workout.progress().done }} of {{ workout.progress().total }} sets done</p>
+    </div>
+    <app-unit-toggle />
+  </section>
+
+  <progress class="workout-progress" [max]="workout.progress().total || 1" [value]="workout.progress().done"
+            aria-label="Workout progress"></progress>
+
+  @for (ex of d.exercises; track $index; let e = $index) {
+    <section class="today-ex" [attr.aria-labelledby]="'ex-' + e">
+      <div class="today-ex-head">
+        @if (ex.imageUrl) { <img [src]="ex.imageUrl" alt="" class="thumb" /> }
+        <div>
+          <h2 [id]="'ex-' + e" class="today-ex-name">{{ ex.name }}</h2>
+          <div class="tags">@for (m of ex.muscles; track m.id) { <app-muscle-tag [muscle]="m" /> }</div>
+        </div>
+        <span class="set-count">{{ setsDone(ex.sets) }}/{{ ex.sets.length }}</span>
+      </div>
+      @if (ex.planNote) { <p class="plan-note">📝 {{ ex.planNote }}</p> }
+
+      <div class="today-ex-tools">
+        <span class="target">Target: {{ ex.sets[0].targetReps }} reps</span>
+        <div class="segmented small" role="group" [attr.aria-label]="'Set format for ' + ex.name">
+          <button type="button" [class.active]="!ex.detailed" [attr.aria-pressed]="!ex.detailed"
+                  (click)="toggleDetailed(e, false)">One row</button>
+          <button type="button" [class.active]="ex.detailed" [attr.aria-pressed]="ex.detailed"
+                  (click)="toggleDetailed(e, true)">Detailed sets</button>
+        </div>
+      </div>
+
+      @if (!ex.detailed) {
+        <!-- Simple mode: weight entered once applies to every set -->
+        @let s0 = ex.sets[0];
+        <div class="simple-row" [class.done]="s0.done">
+          <label>Weight ({{ settings.unit() }})
+            <input type="number" inputmode="decimal" min="0" step="0.5" [value]="weight(s0)"
+                   (change)="setWeightAll(e, $any($event.target).value)" />
+          </label>
+          <label>Sets
+            <input type="number" inputmode="numeric" min="1" max="20" [value]="ex.sets.length"
+                   (change)="workout.setCount(e, +$any($event.target).value)" />
+          </label>
+          <label>Reps
+            <input type="number" inputmode="numeric" min="0" [value]="s0.reps"
+                   (change)="setRepsAll(e, $any($event.target).value)" />
+          </label>
+          <button type="button" class="check-btn" [class.checked]="s0.done" [attr.aria-pressed]="s0.done"
+                  (click)="toggleAll(e, ex.sets.length, s0.done, ex.name)"
+                  [attr.aria-label]="'Mark all ' + ex.sets.length + ' sets of ' + ex.name + ' done'">✓</button>
+        </div>
+        @if (s0.weightLb == null) { <p class="hint">Enter the weight once — it'll be remembered for next time.</p> }
+      } @else {
+        <table class="set-table">
+          <caption class="visually-hidden">Sets for {{ ex.name }}</caption>
+          <thead>
+            <tr><th scope="col">Set</th><th scope="col">Type</th><th scope="col">Weight ({{ settings.unit() }})</th>
+                <th scope="col">Reps</th><th scope="col">Done</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
+          </thead>
+          <tbody>
+            @for (s of ex.sets; track $index; let i = $index) {
+              <tr [class.done]="s.done">
+                <th scope="row">{{ i + 1 }}</th>
+                <td>
+                  <select (change)="workout.updateSet(e, i, { type: $any($event.target).value })"
+                          [attr.aria-label]="ex.name + ' set ' + (i + 1) + ' type'">
+                    @for (t of setTypes; track t) {
+                      <option [value]="t" [selected]="t === s.type">{{ setTypeLabel[t] }}</option>
+                    }
+                  </select>
+                </td>
+                <td><input type="number" inputmode="decimal" min="0" step="0.5" [value]="weight(s)"
+                           (change)="setWeight(e, i, $any($event.target).value)"
+                           [attr.aria-label]="ex.name + ' set ' + (i + 1) + ' weight in ' + settings.unit()" /></td>
+                <td><input type="number" inputmode="numeric" min="0" [value]="s.reps"
+                           (change)="setReps(e, i, $any($event.target).value)"
+                           [attr.aria-label]="ex.name + ' set ' + (i + 1) + ' reps'" /></td>
+                <td>
+                  <button type="button" class="check-btn" [class.checked]="s.done" [attr.aria-pressed]="s.done"
+                          (click)="toggleDone(e, i, s, ex.name)"
+                          [attr.aria-label]="'Mark ' + ex.name + ' set ' + (i + 1) + ' done'">✓</button>
+                </td>
+                <td>
+                  <button type="button" class="icon-btn small" (click)="workout.removeSet(e, i)" [disabled]="ex.sets.length === 1"
+                          [attr.aria-label]="'Remove ' + ex.name + ' set ' + (i + 1)">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="btn-link" (click)="workout.addSet(e)">+ Add set</button>
+      }
+    </section>
+  }
+
+  <div class="result-actions">
+    <button type="button" class="btn-primary btn-lg" (click)="openFinish()">Finish workout</button>
+    <button type="button" class="btn-danger" (click)="discard()">Discard</button>
+  </div>
+
+  <dialog #finishDlg aria-labelledby="finish-title">
+    <form method="dialog" (submit)="saveLog($event)">
+      <h2 id="finish-title">Nice work! Log this session</h2>
+
+      <label for="f-date">Date</label>
+      <input id="f-date" type="date" name="date" [(ngModel)]="date" required />
+
+      <label for="f-dur">Duration (minutes)</label>
+      <input id="f-dur" type="number" name="dur" min="1" max="600" [(ngModel)]="durationMin" required />
+
+      <fieldset class="fatigue">
+        <legend>How tired are you? <span class="muted">(1 = fresh, 10 = exhausted)</span></legend>
+        <div class="fatigue-scale">
+          @for (n of fatigueScale; track n) {
+            <label class="choice small">
+              <input type="radio" name="fatigue" [value]="n" [(ngModel)]="fatigue" />
+              <span>{{ n }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <label for="f-notes">Notes <span class="muted">(optional)</span></label>
+      <textarea id="f-notes" name="notes" rows="3" [(ngModel)]="notes"
+                placeholder="e.g. Felt strong, left shoulder a bit tight"></textarea>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" (click)="finishDlg.close()">Back</button>
+        <button type="submit" class="btn-primary">Save workout</button>
+      </div>
+    </form>
+  </dialog>
+}

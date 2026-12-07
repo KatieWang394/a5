@@ -64,7 +64,7 @@ export class GeneratorService {
             usedOverall.add(pick.id);
             exercises.push(toPlanExercise(pick, muscleId, input.goal));
           }
-          // Compound lifts first.
+          // Sort the resulting plan rows using the planned sets and primary muscles.
           exercises.sort((a, b) => Number(compound(b)) - Number(compound(a)));
 
           return {
@@ -113,7 +113,7 @@ export function usable(list: Exercise[], equipmentIds: number[]): Exercise[] {
   );
 }
 
-/** Prefer exercises with images, then compound movements; shuffle within ties for variety. */
+/** Favor photos and more involved muscles, with a small random bonus for variety. */
 function rank(list: Exercise[]): Exercise[] {
   return list
     .map(e => ({ e, score: (e.images.length ? 10 : 0) + e.muscles.length + e.musclesSecondary.length + Math.random() * 2 }))
@@ -121,6 +121,7 @@ function rank(list: Exercise[]): Exercise[] {
     .map(x => x.e);
 }
 
+// This ordering heuristic uses planned sets and primary muscles. The prescription uses both primary and secondary muscle counts instead.
 function compound(e: PlanExercise): boolean {
   return e.muscles.length >= 2 || e.sets >= 4;
 }
